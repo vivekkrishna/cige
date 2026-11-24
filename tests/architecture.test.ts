@@ -63,6 +63,15 @@ describe('architecture', () => {
     }
   });
 
+  it('keeps OpenTelemetry optional: only the OpenTelemetry reporter imports it, and nothing loads that reporter', () => {
+    const all = ['core', 'runner', 'cli', 'adapters'].flatMap(sources);
+    const otel = path.join('adapters', 'playwright', 'otel.ts');
+    expect(all.filter((file) => file !== otel && specifiers(file).some((specifier) => specifier.startsWith('@opentelemetry/')))).toEqual([]);
+    const runtime = (file: string) =>
+      [...readFileSync(path.join(SRC, file), 'utf8').matchAll(/^\s*(?:import|export)\s+(?!type\b)[^;]*?from\s+'([^']+)'/gm)].map((match) => match[1]!);
+    expect(all.filter((file) => runtime(file).some((specifier) => specifier.endsWith('/otel.ts')))).toEqual([]);
+  });
+
   it('loads the cige command without importing either runner at startup', () => {
     // The bin may load a runner lazily, once one is picked; never at the top of a module it loads first.
     const staticRunnerImports = sources('cli').flatMap((file) => {

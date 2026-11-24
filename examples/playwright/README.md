@@ -29,6 +29,21 @@ The summaries land in `.e2e/cige/<id>.run-summary.json`.
 `install-links`), so after rebuilding it, refresh the copy:
 `rm -r node_modules/e2e-cige && npm install`.
 
+## Send the results to OpenTelemetry
+
+With `CIGE_OTEL=1`, the run also exports a span per test over OTLP/HTTP,
+each with `test.case.intent.id` set to its case id (`cart`, `checkout`,
+`login`), so a backend keeps one history per case however its tests are
+renamed or repaired:
+
+```bash
+# prints each span it receives, attributes included (otel-collector.yaml)
+docker run --rm -p 4318:4318 -v "$PWD/otel-collector.yaml:/etc/otelcol/config.yaml" otel/opentelemetry-collector:0.164.0
+CIGE_OTEL=1 npx playwright test
+```
+
+See [OpenTelemetry](../../docs/playwright.md#send-results-to-opentelemetry).
+
 ## Break it three ways
 
 Each switch breaks the shop the way real changes do, and each gets a

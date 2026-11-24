@@ -12,7 +12,8 @@
     "agentic-testing",
     "cige",
     "self-healing-tests",
-    "guardrails"
+    "guardrails",
+    "opentelemetry"
   ],
   "license": "Apache-2.0",
   "author": "Vivek Krishna Choppa <vivekkrishnachoppa@gmail.com>",
@@ -57,6 +58,10 @@
       "types": "./dist/adapters/playwright/reporter.d.ts",
       "default": "./dist/adapters/playwright/reporter.js"
     },
+    "./playwright/otel": {
+      "types": "./dist/adapters/playwright/otel.d.ts",
+      "default": "./dist/adapters/playwright/otel.js"
+    },
     "./schema/cige-1.schema.json": "./schema/cige-1.schema.json"
   },
   "bin": {
@@ -80,11 +85,27 @@
     "zod": "4.6.7"
   },
   "peerDependencies": {
+    "@opentelemetry/api": ">=1.10.0 <2",
+    "@opentelemetry/exporter-trace-otlp-http": ">=0.301.0 <1",
+    "@opentelemetry/resources": ">=3.1.0 <4",
+    "@opentelemetry/sdk-trace": ">=3.1.0 <4",
     "@playwright/test": ">=1.56.0 <2",
     "e2e": ">=0.21.0 <1",
     "vibium": ">=26.11.16"
   },
   "peerDependenciesMeta": {
+    "@opentelemetry/api": {
+      "optional": true
+    },
+    "@opentelemetry/exporter-trace-otlp-http": {
+      "optional": true
+    },
+    "@opentelemetry/resources": {
+      "optional": true
+    },
+    "@opentelemetry/sdk-trace": {
+      "optional": true
+    },
     "@playwright/test": {
       "optional": true
     },
@@ -98,6 +119,10 @@
   "devDependencies": {
     "@ai-sdk/anthropic": "4.0.96",
     "@e2e-dev/web": "0.16.0",
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/exporter-trace-otlp-http": "0.301.0",
+    "@opentelemetry/resources": "3.1.0",
+    "@opentelemetry/sdk-trace": "3.1.0",
     "@playwright/test": "1.65.0",
     "@types/node": "26.6.5",
     "ai": "7.0.162",

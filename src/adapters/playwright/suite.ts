@@ -7,7 +7,8 @@
  * one a repair edits, and a repair there can't change what the test proves.
  *
  * One case is one test, or one per variant: its title is the Intent
- * statement, its tags `@cige`, `@cige:<id>` (and `@cige:<id>/<variant>`).
+ * statement, its tags `@cige`, `@cige:<id>` (and `@cige:<id>/<variant>`),
+ * and an `intent` annotation holding the case id.
  * It runs while the spec file evaluates, so a missing binding, a hook the
  * config doesn't define, or a case judged on the screen with no judge fails
  * collection, before any test runs.
@@ -29,7 +30,7 @@ import { renderAgentContext } from '../../core/render.ts';
 import { isCigeError } from '../../core/errors.ts';
 import { CigeValidationError, type CigeCase } from '../../core/schema.ts';
 import { SUMMARY_SUFFIX } from '../../core/summary.ts';
-import { playwrightTag, tagsOf } from '../../core/tags.ts';
+import { INTENT_ANNOTATION, playwrightTag, tagsOf } from '../../core/tags.ts';
 import { expandVariants } from '../../core/variants.ts';
 import { needsJudge, playwrightRunner, rootOf, type PlaywrightRunner } from './runner.ts';
 import { startPlaywrightSession } from './session.ts';
@@ -221,6 +222,8 @@ export function cigeTest(config: CigeConfig<any>, id: string, bindings: CigeBind
   for (const resolved of expandVariants(testCase)) {
     const title = resolved.variant === undefined ? resolved.intent.statement : `${resolved.intent.statement} [${resolved.variant}]`;
     const tag = tagsOf(resolved.id, resolved.variant).map(playwrightTag);
+    // What the test verifies, by the case id: every variant verifies the one Intent, with other values.
+    const annotation = [{ type: INTENT_ANNOTATION, description: resolved.id }];
     const environment = resolved.context.environment;
     const declared = environment !== undefined && environments !== undefined && Object.hasOwn(environments, environment) ? environments[environment] : undefined;
     const session = resolved.context.session;
@@ -231,11 +234,11 @@ export function cigeTest(config: CigeConfig<any>, id: string, bindings: CigeBind
       await runCase(resolved, { page, context, request, browser, testInfo, baseURL: site }, config, runner, bindings, register, specFrame);
     };
     if (storageState === undefined) {
-      call(register, title, { tag }, body);
+      call(register, title, { tag, annotation }, body);
     } else {
       call(register.describe, () => {
         register.use({ storageState });
-        call(register, title, { tag }, body);
+        call(register, title, { tag, annotation }, body);
       });
     }
   }

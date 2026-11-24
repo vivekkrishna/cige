@@ -213,6 +213,57 @@ healer to:
 Run it again after `init-agents`: it replaces its block rather than
 adding a second. `--print` shows it.
 
+## Send results to OpenTelemetry
+
+`e2e-cige/playwright/otel` is a second reporter that exports one span per
+test attempt, under one span for the run, with the OpenTelemetry
+[`test` attributes](https://opentelemetry.io/docs/specs/semconv/registry/attributes/test/).
+It works on every Playwright test, not only CIGE ones.
+
+```bash
+npm i -D @opentelemetry/api @opentelemetry/sdk-trace @opentelemetry/resources @opentelemetry/exporter-trace-otlp-http
+```
+
+```ts
+// playwright.config.ts
+reporter: [['list'], ['e2e-cige/playwright/reporter', cige], ['e2e-cige/playwright/otel']],
+```
+
+Spans go over OTLP/HTTP, configured by the usual `OTEL_EXPORTER_OTLP_*`
+variables, with `service.name` from `OTEL_SERVICE_NAME`, else `playwright`.
+
+| Attribute | On | Value |
+| --- | --- | --- |
+| `test.suite.name` | the run | `suiteName`, default `playwright` |
+| `test.suite.run.status` | the run | `success`, `failure`, `timed_out`, or `aborted` |
+| `test.case.name` | each attempt | The spec file, its `describe` titles, and the test's title, joined by ` > ` |
+| `test.case.result.status` | each attempt | `pass` or `fail`; absent for a skipped or interrupted attempt |
+| `test.case.intent.id` | each attempt | The test's `intent` annotation; absent when it has none |
+
+`test.case.intent.id` is proposed in
+[semantic-conventions#4362](https://github.com/open-telemetry/semantic-conventions/issues/4362).
+It identifies what a test verifies, so a test renamed, moved, ported, or
+repaired keeps its history: a backend groups runs by it, not by the name.
+The reporter never computes it. It reads it from the annotation the test
+declares, and a test that declares none gets none:
+
+```ts
+test('applies discount for guest', { annotation: { type: 'intent', description: 'checkout.coupon.apply-guest' } }, async ({ page }) => {
+  // ...
+});
+```
+
+`cigeTest` declares the case's `id` for you, the same for each of its
+variants. Set `id` in the `.cige.json` file: without one, the id is a slug
+of the Intent statement, so rewording the statement changes it.
+
+| Option | Does |
+| --- | --- |
+| `exporter` | A `SpanExporter` to use instead of OTLP/HTTP |
+| `annotation` | The annotation type to read the intent id from; default `intent` |
+| `serviceName` | `service.name`; default `OTEL_SERVICE_NAME`, else `playwright` |
+| `suiteName` | `test.suite.name`; default `playwright` |
+
 ## Commands
 
 ```bash

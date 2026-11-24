@@ -10,6 +10,14 @@
 /** The tag every CIGE test carries. */
 export const CIGE_TAG = 'cige';
 
+/**
+ * The annotation type that declares what a test verifies, as a stable id:
+ * `{ type: 'intent', description: '<id>' }`. A CIGE test carries its case id
+ * in it; any other test may declare one by hand. The OpenTelemetry reporter
+ * reads it into `test.case.intent.id`.
+ */
+export const INTENT_ANNOTATION = 'intent';
+
 /** The tag that selects one case by its id, or one of its variants. */
 export function cigeTag(id: string, variant?: string): string {
   return variant === undefined ? `${CIGE_TAG}:${id}` : `${CIGE_TAG}:${id}/${variant}`;

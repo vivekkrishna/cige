@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- `e2e-cige/playwright/otel`: an OpenTelemetry reporter for Playwright
+  Test. It exports one span per test attempt, under one span for the run,
+  with `test.suite.name`, `test.suite.run.status`, `test.case.name`,
+  `test.case.result.status`, and `test.case.intent.id`, which is proposed in
+  [semantic-conventions#4362](https://github.com/open-telemetry/semantic-conventions/issues/4362).
+  The intent id is read from the test's `intent` annotation and never
+  computed. It works on any Playwright test. The OpenTelemetry packages are
+  optional peer dependencies.
+- `cigeTest` annotates each test with `{ type: 'intent', description: <case id> }`.
+
 ## 0.3.0
 
 Run CIGE cases on Playwright Test, the runner most teams already have.

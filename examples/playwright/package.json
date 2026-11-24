@@ -9,6 +9,10 @@
     "compile": "cige compile"
   },
   "devDependencies": {
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/exporter-trace-otlp-http": "0.301.0",
+    "@opentelemetry/resources": "3.1.0",
+    "@opentelemetry/sdk-trace": "3.1.0",
     "@playwright/test": "1.65.0",
     "e2e-cige": "file:../.."
   }
