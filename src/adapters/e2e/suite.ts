@@ -16,6 +16,7 @@ import { checkCases, loadCigeCases, type CigeRoot } from '../../core/load.ts';
 import { pluginProblems } from '../../core/plugins.ts';
 import { agentContextProblem, renderAgentContext } from '../../core/render.ts';
 import { CigeValidationError, type CigeCase } from '../../core/schema.ts';
+import { installedVersion } from '../../core/select.ts';
 import { CIGE_TAG, cigeTag } from '../../core/tags.ts';
 import { expandVariants } from '../../core/variants.ts';
 import { missingHooks, missingStepKinds, runCige, type CigeHooks } from './run.ts';
@@ -58,6 +59,32 @@ function optionsFor(testCase: CigeCase, extra: Omit<TestOptions, 'agentContext' 
     ...(context.requires === undefined ? {} : { requires: context.requires }),
     ...(context.session === undefined ? {} : { session: context.session }),
   };
+}
+
+type Body = (fixtures: TestFixtures) => Promise<void>;
+
+/** Every built-in fixture of e2e 0.27, some of which the e2e this package builds with does not declare. */
+type BuiltInFixtures = TestFixtures & Readonly<Record<'context' | 'launch' | 'request' | 'services', unknown>>;
+
+/**
+ * `run` as a test body the installed e2e takes. From 0.24, e2e sets up only the fixtures a body
+ * destructures by name and refuses one that takes them whole, so the built-in ones are written
+ * out: 0.25 added `request`, 0.26 `services`, and 0.27 `launch` and `context`, which has what
+ * `browser` and `device` had before.
+ */
+export function testBody(version: string, run: Body): Body {
+  const minor = Number(/^0\.(\d+)\./.exec(version)?.[1] ?? Infinity);
+  if (minor < 24) return (fixtures) => run(fixtures);
+  if (minor === 24) return (({ agent, app, screen, platform }: BuiltInFixtures) => run({ agent, app, screen, platform } as TestFixtures)) as Body;
+  if (minor === 25) {
+    return (({ agent, app, screen, platform, request }: BuiltInFixtures) => run({ agent, app, screen, platform, request } as TestFixtures)) as Body;
+  }
+  if (minor === 26) {
+    return (({ agent, app, screen, platform, request, services }: BuiltInFixtures) =>
+      run({ agent, app, screen, platform, request, services } as TestFixtures)) as Body;
+  }
+  return (({ agent, app, screen, context, launch, platform, request, services }: BuiltInFixtures) =>
+    run({ agent, app, screen, context, launch, platform, request, services } as TestFixtures)) as Body;
 }
 
 /**
@@ -105,6 +132,7 @@ export function cigeSuite<Fixtures extends TestFixtures = TestFixtures>(
   const hooks = suiteOptions.hooks ?? {};
   const plugins = suiteOptions.plugins ?? [];
   const { environments } = suiteOptions;
+  const version = installedVersion('e2e');
   const invalidPlugins = pluginProblems(plugins);
   if (invalidPlugins.length > 0) throw new CigeValidationError('the CIGE config', invalidPlugins);
   for (const testCase of loaded) {
@@ -123,7 +151,7 @@ export function cigeSuite<Fixtures extends TestFixtures = TestFixtures>(
       const agentContext = renderAgentContext(resolved, plugins);
       const tooLarge = agentContextProblem(agentContext);
       if (tooLarge !== undefined) throw new CigeValidationError(testCase.file ?? testCase.id, [tooLarge]);
-      register(title, optionsFor(resolved, suiteOptions.options ?? {}, agentContext), (fixtures) => runCige(resolved, fixtures, { hooks, plugins }));
+      register(title, optionsFor(resolved, suiteOptions.options ?? {}, agentContext), testBody(version, (fixtures) => runCige(resolved, fixtures as Fixtures, { hooks, plugins })));
     }
   }
   return loaded;

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `cigeSuite` works on e2e 0.24 and newer, where collection failed with
+  `must destructure its first parameter`. There, hooks and plugin steps get
+  e2e's built-in fixtures. `browser`, `device`, and fixtures of your own
+  from `test.extend()` don't reach them.
+- `Context.open` works on e2e 0.27, where `app.open()` no longer takes a
+  page. The page opens with `screen.navigate()` there.
+- The `e2e` peer range accepts the 0.27 prereleases.
+
 ## 0.3.0
 
 Run CIGE cases on Playwright Test, the runner most teams already have.

@@ -151,7 +151,8 @@ npx cige check --resolve
 The test's title is the Intent statement. Its body runs these steps in
 order and fails on the first one that doesn't hold:
 
-1. Each precondition hook, then `app.open(Context.open)`.
+1. Each precondition hook, then `screen.navigate(Context.open)`
+   (`app.open(Context.open)` before e2e 0.27).
 2. Each Execution entry. A `step` is one [`agent.act`](https://e2e.tester.army/docs/reference/agent#agent-act)
    goal, with its `params`. A `verify` is one `agent.assert`.
 3. Each piece of evidence: an `assert` is one `agent.assert`, and a `hook`
