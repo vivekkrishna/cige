@@ -1,6 +1,6 @@
 /**
  * The e2e session: a test's fixtures as a CIGE session. Each operation is
- * one e2e call (`app.open`, `agent.act`, `agent.assert`), and a failure is
+ * one e2e call (`screen.navigate`, `agent.act`, `agent.assert`), and a failure is
  * e2e's own `AgentError`, so the report records it exactly as e2e always
  * has and the reporter reads it back from there.
  */
@@ -41,15 +41,22 @@ function pluginCheck(plugins: readonly AnyPlugin[], testCase: CigeCase): ((event
   };
 }
 
+/** What opening a page needs. e2e 0.27 has `screen.navigate`; before it, `app.open` took the page. */
+interface PageOpener {
+  readonly app: { open(url: string): Promise<void> };
+  readonly screen: { navigate?(url: string): Promise<void> };
+}
+
 /** One resolved case's session on a test's fixtures. */
 export function e2eSession<Fixtures extends TestFixtures>(testCase: CigeCase, fixtures: Fixtures, plugins: readonly AnyPlugin[] = []): CigeSession<Fixtures> {
-  const { agent, app } = fixtures;
+  const { agent } = fixtures;
+  const { app, screen } = fixtures as unknown as PageOpener;
   const onAction = createGuardrailMonitor(testCase.guardrails, pluginCheck(plugins, testCase));
   return {
     runner: 'e2e',
     fixtures,
     async open(url) {
-      await app.open(url);
+      await (screen.navigate === undefined ? app.open(url) : screen.navigate(url));
     },
     async act(op) {
       const options: ActOptions = {

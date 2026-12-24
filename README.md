@@ -156,7 +156,7 @@ and a case no runner can serve stops the run before it starts. `auto`
 never switches runners inside a case or reruns a failure on another: that
 would hide the stale path or defect the case is there to catch.
 
-A hook gets the runner's fixtures (e2e's test fixtures, Vibium's
+A hook gets the runner's fixtures (e2e's built-in test fixtures, Vibium's
 `{ browser, page }`, Playwright's `{ page, context, request, browser,
 testInfo, baseURL }`), the case, and `{ runner }`. A plugin's `steps` and
 `onAction` serve the runners in its `runners` (default `['e2e']`; `['*']`
@@ -176,7 +176,7 @@ conformance kit for a third-party adapter: see [docs/adapters.md](docs/adapters.
 ## How a case runs
 
 1. Each precondition hook. It fails only by throwing.
-2. `app.open(Context.open)`, when set, so the page loads what the hooks seeded.
+2. `screen.navigate(Context.open)` (`app.open` before e2e 0.27), when set, so the page loads what the hooks seeded.
 3. Each Execution entry: a `step` is one `agent.act` goal with the
    guardrails appended, a `verify` one `agent.assert`, a `use` a plugin's
    step kind.

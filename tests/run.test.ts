@@ -10,7 +10,7 @@ import type { CigeGuardrail } from '../src/core/schema.ts';
 import { loadCigeCases, loadCigeFile } from '../src/core/load.ts';
 import { actInstruction, GUARDRAIL_HEADING, intentAssertion, renderAgentContext } from '../src/core/render.ts';
 import { missingHooks, runCige } from '../src/adapters/e2e/run.ts';
-import { cigeSuite } from '../src/adapters/e2e/suite.ts';
+import { cigeSuite, testBody } from '../src/adapters/e2e/suite.ts';
 import { parseCige, type CigeTestCase } from '../src/core/schema.ts';
 import { expandVariants } from '../src/core/variants.ts';
 
@@ -261,6 +261,14 @@ describe('runCige', () => {
     expect((calls[2]!.options as ActOptions).params).toEqual({ code: 'SAVE10' });
   });
 
+  it('opens the page with screen.navigate on e2e 0.27, where app.open takes no page', async () => {
+    const { fixtures, calls } = fakeFixtures();
+    const screen = { navigate: async (url: string) => void calls.push({ api: 'screen.navigate', text: url }) };
+    await runCige(testCase, { ...fixtures, screen } as unknown as TestFixtures, { hooks: { seedCart: () => undefined, orderExists: () => true } });
+    expect(calls.map((call) => call.api)).not.toContain('app.open');
+    expect(calls[0]).toEqual({ api: 'screen.navigate', text: '/cart' });
+  });
+
   it('enforces the deny rules on every act step, replayed actions included', async () => {
     const { fixtures, calls } = fakeFixtures();
     await runCige(testCase, fixtures, { hooks: { seedCart: () => undefined, orderExists: () => true } });
@@ -388,6 +396,20 @@ describe('variants', () => {
     expect(calls.map(([title]) => title)).toEqual(['A shopper can pay by card [card]', 'A shopper can pay by cash [cash]']);
     expect(calls[0]?.[1]).toMatchObject({ tags: ['cige', 'cige:pay', 'cige:pay/card', 'payments'], platforms: ['web'] });
     expect(calls[1]?.[1]).toMatchObject({ tags: ['cige', 'cige:pay', 'cige:pay/cash', 'payments'], platforms: ['ios'], session: 'cashier' });
+  });
+
+  it.each([
+    ['0.23.1', ['agent', 'app', 'browser', 'context', 'launch', 'platform', 'request', 'screen', 'services']],
+    ['0.24.0', ['agent', 'app', 'platform', 'screen']],
+    ['0.25.0', ['agent', 'app', 'platform', 'request', 'screen']],
+    ['0.26.1', ['agent', 'app', 'platform', 'request', 'screen', 'services']],
+    ['0.27.0-beta.1', ['agent', 'app', 'context', 'launch', 'platform', 'request', 'screen', 'services']],
+  ])('hands hooks the built-in fixtures e2e %s sets up', async (version, names) => {
+    let received: string[] = [];
+    const body = testBody(version, async (fixtures) => void (received = Object.keys(fixtures).toSorted()));
+    const all = Object.fromEntries(['agent', 'app', 'browser', 'context', 'launch', 'platform', 'request', 'screen', 'services'].map((name) => [name, name]));
+    await body(all as unknown as TestFixtures);
+    expect(received).toEqual(names);
   });
 
   it('refuses a case whose environment the config does not declare', () => {
